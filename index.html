@@ -30,19 +30,40 @@
     .fixed.inset-0:not(.hidden) { display: flex; }
     #kuitansi-img { transition: width .2s ease; }
     :focus-visible { outline: 3px solid #1B1F4B; outline-offset: 2px; }
+    #print-area { display: none; }
+    @page { size: A4 portrait; margin: 14mm 12mm; }
+    @page land { size: A4 landscape; margin: 10mm; }
     @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; }
-      .tab-content { display: block !important; margin-top: 12px; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff !important; color: #111; }
+      body > *:not(#print-area) { display: none !important; }
+      #print-area { display: block !important; font-size: 10.5px; line-height: 1.35; font-family: 'Plus Jakarta Sans', Arial, sans-serif; }
+      #print-area .kop { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #FFCB05; padding-bottom: 8px; margin-bottom: 10px; }
+      #print-area h1 { font-size: 17px; font-weight: 800; color: #1B1F4B; margin: 0; }
+      #print-area h2 { font-size: 12px; font-weight: 800; color: #1B1F4B; margin: 14px 0 5px; }
+      #print-area .sub { font-size: 10px; color: #444; }
+      #print-area .sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+      #print-area .sum div { border: 1px solid #1B1F4B; border-radius: 6px; padding: 6px 8px; }
+      #print-area .sum b { display: block; font-size: 13px; color: #1B1F4B; }
+      #print-area table { width: 100%; border-collapse: collapse; }
+      #print-area th { background: #FFCB05; color: #1B1F4B; font-weight: 800; border: 1px solid #1B1F4B; padding: 4px 5px; }
+      #print-area td { border: 1px solid #1B1F4B55; padding: 3px 5px; }
+      #print-area thead { display: table-header-group; }
+      #print-area tr { break-inside: avoid; }
+      #print-area .tot td { font-weight: 800; background: #FFF8DC; }
+      #print-area .c { text-align: center; } #print-area .r { text-align: right; }
+      #print-area .nw { white-space: nowrap; } #print-area .mute { color: #aaa; } #print-area .b { font-weight: 800; }
+      #print-area .land { page: land; break-before: page; }
+      #print-area .land table { font-size: 9px; } #print-area .land td { padding: 2px 3px; }
+      #print-area .ttd { display: flex; justify-content: space-around; margin-top: 26px; text-align: center; break-inside: avoid; }
+      #print-area .ttd div { width: 40%; } #print-area .ttd .sp { height: 62px; }
+      #print-area .ft { margin-top: 12px; font-size: 9px; color: #666; text-align: center; }
     }
   </style>
 </head>
 <body class="min-h-full text-ink font-sans antialiased selection:bg-honey">
 
-  <div class="hidden print:block px-4 pt-4">
-    <h1 class="text-xl font-black">Laporan Kas Mutiara Cempaka Tahap II</h1>
-    <p class="text-xs">Dicetak <span id="tgl-cetak"></span> &bull; Saldo kas <b id="saldo-cetak"></b></p>
-  </div>
+  <div id="print-area"></div>
 
   <header class="sticky top-0 z-50 bg-honey border-b-2 border-ink no-print">
     <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
@@ -1026,8 +1047,59 @@ ${ttd}`;
     }
 
     function cetakLaporan() {
-      setText('tgl-cetak', new Date().toLocaleDateString('id-ID', { dateStyle: 'long' }));
-      setText('saldo-cetak', formatRupiah(totalDebet2026 - totalKredit2026));
+      const tgl = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
+      const rp = v => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
+      const rows = daftarKas().sort((a, b) => tglKas(a).localeCompare(tglKas(b)));
+      let saldo = 0;
+      const barisKas = rows.map((k, i) => {
+        saldo += Number(k.debet || 0) - Number(k.kredit || 0);
+        return `<tr><td class="c">${i + 1}</td><td class="nw">${fmtTgl(k)}</td><td>${esc(k.keterangan || '-')}${k.metode ? ' (' + esc(k.metode) + ')' : ''}</td><td class="r nw">${k.debet ? rp(k.debet) : '-'}</td><td class="r nw">${k.kredit ? rp(k.kredit) : '-'}</td><td class="r nw">${rp(saldo)}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="c">Belum ada transaksi tercatat.</td></tr>';
+
+      const warga = window.wargaData || [];
+      const perBulan = BULAN_KEY.map((m, i) => warga.filter(w => statusIuran(w, i).lunas).length);
+      const barisWarga = warga.map(w => {
+        let n = 0;
+        const c = BULAN_KEY.map(m => {
+          const v = w.pembayaran ? w.pembayaran[m] : false;
+          if (v === true) { n++; return '<td class="c">&#10003;</td>'; }
+          if (typeof v === 'number' && v > 0) { n++; return `<td class="c">${v / 1000}k</td>`; }
+          return '<td class="c mute">-</td>';
+        }).join('');
+        return `<tr><td class="c">${esc(w.no)}</td><td class="nw">${esc(w.nama)}</td>${c}<td class="c b">${n}/12</td></tr>`;
+      }).join('');
+      const lunasIni = perBulan[BULAN_INI];
+
+      el('print-area').innerHTML = `
+        <div class="kop">
+          <div><h1>Laporan Keuangan Kas Warga</h1><div class="sub">Perumahan Mutiara Cempaka Tahap II &bull; Tahun ${new Date().getFullYear()}</div></div>
+          <div class="sub" style="text-align:right">Dicetak ${tgl}</div>
+        </div>
+        <div class="sum">
+          <div>Total pemasukan<b>${rp(totalDebet2026)}</b></div>
+          <div>Total pengeluaran<b>${rp(totalKredit2026)}</b></div>
+          <div>Saldo kas<b>${rp(totalDebet2026 - totalKredit2026)}</b></div>
+        </div>
+        <div class="sub">Partisipasi iuran ${NAMA_BULAN[BULAN_INI]}: ${lunasIni} dari ${warga.length} warga</div>
+        <h2>A. Buku Kas (Jurnal Mutasi)</h2>
+        <table>
+          <thead><tr><th style="width:28px">No</th><th>Tanggal</th><th>Keterangan</th><th>Debet</th><th>Kredit</th><th>Saldo</th></tr></thead>
+          <tbody>${barisKas}</tbody>
+          <tfoot><tr class="tot"><td colspan="3" class="r">Total</td><td class="r nw">${rp(totalDebet2026)}</td><td class="r nw">${rp(totalKredit2026)}</td><td class="r nw">${rp(totalDebet2026 - totalKredit2026)}</td></tr></tfoot>
+        </table>
+        <div class="ttd">
+          <div>Mengetahui,<br><b>Ketua Pengurus</b><div class="sp"></div>( ............................ )</div>
+          <div>Dibuat oleh,<br><b>Bendahara</b><div class="sp"></div>( ............................ )</div>
+        </div>
+        <div class="land">
+          <div class="kop"><div><h1>Rekap Iuran Warga ${new Date().getFullYear()}</h1><div class="sub">Perumahan Mutiara Cempaka Tahap II &bull; &#10003; = lunas, angka k = nominal (ribu rupiah), - = belum tercatat</div></div></div>
+          <table>
+            <thead><tr><th style="width:24px">No</th><th>Nama warga</th>${BULAN_PENDEK.map(b => `<th>${b}</th>`).join('')}<th>Lunas</th></tr></thead>
+            <tbody>${barisWarga}</tbody>
+            <tfoot><tr class="tot"><td colspan="2" class="r">Jumlah warga lunas</td>${perBulan.map(n => `<td class="c">${n}</td>`).join('')}<td></td></tr></tfoot>
+          </table>
+          <div class="ft">Kas Mutiara Cempaka II V2 &bull; Powered by RAF 2026</div>
+        </div>`;
       window.print();
     }
 
