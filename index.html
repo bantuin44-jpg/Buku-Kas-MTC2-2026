@@ -158,10 +158,12 @@
             <p id="info-warga" class="text-xs font-semibold text-ink/60 mt-0.5">&nbsp;</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openWargaModal()" class="admin-only hidden inline-flex h-10 px-4 rounded-xl bg-honey border-2 border-ink text-xs font-extrabold items-center gap-2"><i class="fa-solid fa-user-plus"></i>Tambah warga</button>
             <input id="cari-warga" oninput="renderWargaTabel()" type="search" placeholder="Cari nama warga" class="h-10 px-3 rounded-xl bg-cream border border-ink/15 text-xs font-semibold w-44">
             <button data-f="semua" onclick="setFilterIuran('semua')" class="chip chip-active h-10 px-3 rounded-xl bg-ink/5 text-xs font-extrabold">Semua</button>
             <button data-f="belum" onclick="setFilterIuran('belum')" class="chip h-10 px-3 rounded-xl bg-ink/5 text-xs font-extrabold">Belum bayar</button>
             <button data-f="lunas" onclick="setFilterIuran('lunas')" class="chip h-10 px-3 rounded-xl bg-ink/5 text-xs font-extrabold">Sudah bayar</button>
+            <button data-f="nonaktif" onclick="setFilterIuran('nonaktif')" class="chip admin-only hidden h-10 px-3 rounded-xl bg-ink/5 text-xs font-extrabold">Nonaktif</button>
           </div>
         </div>
         <p class="px-5 pb-3 text-[11px] font-semibold text-ink/60 no-print"><span class="inline-grid place-items-center w-5 h-5 rounded-full bg-honey text-ink align-middle"><i class="fa-solid fa-check text-[9px]"></i></span> lunas &nbsp;&bull;&nbsp; <b>25k</b> nominal custom &nbsp;&bull;&nbsp; - belum tercatat &nbsp;&bull;&nbsp; kolom kuning = bulan ini</p>
@@ -376,6 +378,31 @@
     </div>
   </div>
 
+  <div id="modal-warga" class="hidden fixed inset-0 z-[100] items-center justify-center p-4">
+    <div class="absolute inset-0 bg-ink/60 backdrop-blur-sm" onclick="closeWargaModal()"></div>
+    <div class="relative w-full max-w-md bg-white border border-ink/10 rounded-3xl p-6 shadow-2xl space-y-4">
+      <h3 id="warga-modal-title" class="text-lg font-extrabold">Tambah warga baru</h3>
+      <div>
+        <label class="text-xs font-semibold text-ink/60">Nama warga</label>
+        <input id="warga-nama" type="text" placeholder="Contoh: Bpk. Ahmad Fauzi" class="w-full mt-1 px-3 py-2 bg-cream border border-ink/15 rounded-xl text-xs text-ink">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold text-ink/60">No. urut</label>
+          <input id="warga-no" type="number" min="1" class="w-full mt-1 px-3 py-2 bg-cream border border-ink/15 rounded-xl text-xs text-ink">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-ink/60">No. WhatsApp (opsional)</label>
+          <input id="warga-hp" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" class="w-full mt-1 px-3 py-2 bg-cream border border-ink/15 rounded-xl text-xs text-ink">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeWargaModal()" class="px-4 py-2 rounded-xl bg-ink/10 text-ink text-xs font-bold">Batal</button>
+        <button onclick="simpanWarga()" class="px-4 py-2 rounded-xl bg-honey text-ink border-2 border-ink text-xs font-extrabold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="hidden"></div>
 
   <script>
@@ -442,7 +469,7 @@
       const select = document.getElementById('kas-warga-select');
       select.innerHTML = '<option value="">-- Non Warga / Umum --</option>';
       if (window.wargaData) {
-        window.wargaData.forEach(w => {
+        window.wargaData.filter(w => w.aktif !== false).forEach(w => {
           const opt = document.createElement('option');
           opt.value = w.nama;
           opt.innerText = w.nama;
@@ -715,7 +742,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      closeKuitansi(); closeWAModal();
+      closeKuitansi(); closeWAModal(); closeWargaModal();
     });
 
     /* ========== TEMPLATE PESAN WHATSAPP ========== */
@@ -737,7 +764,7 @@
         masuk += Number(k.debet || 0);
         keluar += Number(k.kredit || 0);
       });
-      const list = window.wargaData || [];
+      const list = (window.wargaData || []).filter(w => w.aktif !== false);
       const lunas = list.filter(w => statusIuran(w, bulanIdx).lunas).length;
       return { masuk, keluar, lunas, total: list.length, persen: list.length ? Math.round(lunas / list.length * 100) : 0 };
     }
@@ -936,7 +963,7 @@ ${ttd}`;
       el('admin-chip').classList.toggle('hidden', !isAdmin);
       document.querySelectorAll('.admin-only').forEach(x => x.classList.toggle('hidden', !isAdmin));
       if (isAdmin) el('admin-email').innerText = user.email;
-      renderWargaTabel();
+      setFilterIuran(isAdmin || filterIuran !== 'nonaktif' ? filterIuran : 'semua');
       renderBukuKas();
     });
 
@@ -947,7 +974,7 @@ ${ttd}`;
     });
 
     function renderRingkasan() {
-      const list = window.wargaData || [];
+      const list = (window.wargaData || []).filter(w => w.aktif !== false);
       const belum = list.filter(w => !statusIuran(w, BULAN_INI).lunas);
       const lunas = list.length - belum.length;
       const persen = list.length ? Math.round(lunas / list.length * 100) : 0;
@@ -971,7 +998,7 @@ ${ttd}`;
     }
 
     function renderThead() {
-      el('thead-iuran').innerHTML = `<tr class="bg-cream text-[11px] font-extrabold text-ink/60"><th class="px-3 py-3 w-10 text-center">No</th><th class="px-3 py-3 min-w-[170px] text-left sticky left-0 bg-cream">Nama warga</th>${BULAN_PENDEK.map((b, i) => `<th class="px-2 py-3 text-center ${i === BULAN_INI ? 'bg-honey text-ink' : ''}">${b}</th>`).join('')}<th class="px-3 py-3 text-center">Lunas</th><th class="px-3 py-3 text-center no-print">Pesan</th></tr>`;
+      el('thead-iuran').innerHTML = `<tr class="bg-cream text-[11px] font-extrabold text-ink/60"><th class="px-3 py-3 w-10 text-center">No</th><th class="px-3 py-3 min-w-[170px] text-left sticky left-0 bg-cream">Nama warga</th>${BULAN_PENDEK.map((b, i) => `<th class="px-2 py-3 text-center ${i === BULAN_INI ? 'bg-honey text-ink' : ''}">${b}</th>`).join('')}<th class="px-3 py-3 text-center">Lunas</th><th class="px-3 py-3 text-center no-print">Pesan</th><th class="admin-only ${isAdmin ? '' : 'hidden'} table-cell px-3 py-3 text-center no-print">Kelola</th></tr>`;
     }
 
     function renderWargaTabel() {
@@ -980,8 +1007,9 @@ ${ttd}`;
       const q = el('cari-warga').value.trim().toLowerCase();
       const rows = list.filter(w =>
         (!q || String(w.nama || '').toLowerCase().includes(q)) &&
-        (filterIuran === 'semua' || (filterIuran === 'lunas') === statusIuran(w, BULAN_INI).lunas));
-      setText('info-warga', `Menampilkan ${rows.length} dari ${list.length} warga`);
+        (filterIuran === 'nonaktif' ? w.aktif === false : (w.aktif !== false && (filterIuran === 'semua' || (filterIuran === 'lunas') === statusIuran(w, BULAN_INI).lunas))));
+      const nAktif = list.filter(w => w.aktif !== false).length;
+      setText('info-warga', `${rows.length} warga ditampilkan • ${nAktif} aktif` + (list.length - nAktif ? ` • ${list.length - nAktif} nonaktif` : ''));
 
       el('tabel-warga-body').innerHTML = rows.length ? rows.map(w => {
         let n = 0;
@@ -992,8 +1020,8 @@ ${ttd}`;
           else if (typeof val === 'number' && val > 0) { n++; badge = `<span class="px-1.5 py-0.5 rounded-md bg-honey/60 font-extrabold">${val / 1000}k</span>`; }
           return `<td class="px-2 py-2.5 text-center ${i === BULAN_INI ? 'bg-honey/15' : ''} ${isAdmin ? 'cursor-pointer hover:bg-honey/40' : ''}" onclick="openModalIuran(${w._idx}, '${m}')">${badge}</td>`;
         }).join('');
-        return `<tr class="hover:bg-cream/60"><td class="px-3 py-2.5 text-center font-semibold text-ink/50">${esc(w.no)}</td><td class="px-3 py-2.5 font-bold sticky left-0 bg-white">${esc(w.nama)}</td>${cells}<td class="px-3 py-2.5 text-center font-extrabold">${n}/12</td><td class="px-3 py-2.5 text-center no-print"><button onclick="openWAModal(${w._idx})" class="text-ok hover:opacity-70" title="Kirim pesan WhatsApp"><i class="fa-brands fa-whatsapp text-lg"></i></button></td></tr>`;
-      }).join('') : '<tr><td colspan="16" class="py-10 text-center text-sm font-semibold text-ink/60">Tidak ada warga yang cocok. Ubah kata kunci atau filter.</td></tr>';
+        return `<tr class="hover:bg-cream/60 ${w.aktif === false ? 'opacity-60' : ''}"><td class="px-3 py-2.5 text-center font-semibold text-ink/50">${esc(w.no)}</td><td class="px-3 py-2.5 font-bold sticky left-0 bg-white">${esc(w.nama)}${w.aktif === false ? ' <span class="ml-1 px-1.5 py-0.5 rounded-md bg-ink/10 text-[9px] font-extrabold">NONAKTIF</span>' : ''}</td>${cells}<td class="px-3 py-2.5 text-center font-extrabold">${n}/12</td><td class="px-3 py-2.5 text-center no-print"><button onclick="openWAModal(${w._idx})" class="text-ok hover:opacity-70" title="Kirim pesan WhatsApp"><i class="fa-brands fa-whatsapp text-lg"></i></button></td><td class="admin-only ${isAdmin ? '' : 'hidden'} table-cell px-3 py-2.5 text-center whitespace-nowrap space-x-2 no-print"><button onclick="openWargaModal(${w._idx})" class="text-ink/70 hover:text-ink" title="Edit data warga"><i class="fa-solid fa-pen"></i></button><button onclick="toggleAktifWarga(${w._idx})" class="${w.aktif === false ? 'text-ok' : 'text-ink/70 hover:text-ink'}" title="${w.aktif === false ? 'Aktifkan kembali' : 'Nonaktifkan'}"><i class="fa-solid ${w.aktif === false ? 'fa-user-check' : 'fa-user-slash'}"></i></button>${w.aktif === false ? `<button onclick="hapusWargaPermanen(${w._idx})" class="text-bad hover:opacity-70" title="Hapus permanen"><i class="fa-solid fa-trash"></i></button>` : ''}</td></tr>`;
+      }).join('') : '<tr><td colspan="17" class="py-10 text-center text-sm font-semibold text-ink/60">Tidak ada warga yang cocok. Ubah kata kunci atau filter.</td></tr>';
     }
 
     function renderBukuKas() {
@@ -1056,7 +1084,7 @@ ${ttd}`;
         return `<tr><td class="c">${i + 1}</td><td class="nw">${fmtTgl(k)}</td><td>${esc(k.keterangan || '-')}${k.metode ? ' (' + esc(k.metode) + ')' : ''}</td><td class="r nw">${k.debet ? rp(k.debet) : '-'}</td><td class="r nw">${k.kredit ? rp(k.kredit) : '-'}</td><td class="r nw">${rp(saldo)}</td></tr>`;
       }).join('') || '<tr><td colspan="6" class="c">Belum ada transaksi tercatat.</td></tr>';
 
-      const warga = window.wargaData || [];
+      const warga = (window.wargaData || []).filter(w => w.aktif !== false);
       const perBulan = BULAN_KEY.map((m, i) => warga.filter(w => statusIuran(w, i).lunas).length);
       const barisWarga = warga.map(w => {
         let n = 0;
@@ -1133,6 +1161,83 @@ ${ttd}`;
       renderChart();
       renderRingkasan();
     });
+
+    /* ===== Kelola warga (admin) ===== */
+    let wargaEditIdx = null;
+    const logAdmin = (aksi, data) => db.ref('log_admin').push({ aksi, ...data, oleh: auth.currentUser ? auth.currentUser.email : 'Admin', waktu: new Date().toISOString() });
+
+    function openWargaModal(idx = null) {
+      if (!isAdmin) return showToast('Hak akses admin diperlukan!', 'err');
+      wargaEditIdx = idx;
+      const w = idx === null ? null : (window.wargaData || [])[idx];
+      const nextNo = Math.max(0, ...(window.wargaData || []).map(x => Number(x.no) || 0)) + 1;
+      setText('warga-modal-title', w ? 'Edit data warga' : 'Tambah warga baru');
+      el('warga-nama').value = w ? (w.nama || '') : '';
+      el('warga-no').value = w ? (w.no || '') : nextNo;
+      el('warga-hp').value = w ? (w.hp || w.wa || w.no_hp || w.telepon || w.telp || '') : '';
+      el('modal-warga').classList.remove('hidden');
+      el('warga-nama').focus();
+    }
+    function closeWargaModal() { el('modal-warga').classList.add('hidden'); }
+
+    function simpanWarga() {
+      if (!isAdmin) return showToast('Hak akses admin diperlukan!', 'err');
+      const nama = el('warga-nama').value.trim();
+      if (!nama) return showToast('Nama warga wajib diisi!', 'err');
+      const no = Number(el('warga-no').value) || null;
+      const hp = el('warga-hp').value.trim();
+      const kembar = (window.wargaData || []).some(w => w._idx !== wargaEditIdx && String(w.nama || '').trim().toLowerCase() === nama.toLowerCase());
+      if (kembar && !confirm('Nama "' + nama + '" sudah ada. Tetap simpan?')) return;
+
+      if (wargaEditIdx === null) {
+        const baru = { no: no || 0, nama, hp, aktif: true };
+        db.ref('warga').transaction(cur => {
+          const arr = Array.isArray(cur) ? cur : (cur ? Object.values(cur) : []);
+          arr.push(baru);
+          return arr;
+        }).then(r => {
+          if (!r.committed) return showToast('Gagal menyimpan, coba lagi', 'err');
+          logAdmin('TAMBAH_WARGA', { dataAwal: baru });
+          showToast('Warga baru ditambahkan!');
+          closeWargaModal();
+        }).catch(e => showToast('Gagal menyimpan: ' + e.message, 'err'));
+      } else {
+        db.ref('warga/' + wargaEditIdx).update({ nama, no: no || 0, hp })
+          .then(() => { showToast('Data warga diperbarui!'); closeWargaModal(); })
+          .catch(e => showToast('Gagal menyimpan: ' + e.message, 'err'));
+      }
+    }
+
+    function toggleAktifWarga(idx) {
+      if (!isAdmin) return showToast('Hak akses admin diperlukan!', 'err');
+      const w = (window.wargaData || [])[idx];
+      if (!w) return;
+      const aktif = w.aktif !== false;
+      if (aktif && !confirm('Nonaktifkan ' + w.nama + '? Riwayat iuran tetap tersimpan dan warga bisa diaktifkan kembali.')) return;
+      db.ref('warga/' + idx + '/aktif').set(!aktif)
+        .then(() => {
+          logAdmin(aktif ? 'NONAKTIF_WARGA' : 'AKTIF_WARGA', { targetKey: idx, nama: w.nama });
+          showToast(aktif ? w.nama + ' dinonaktifkan' : w.nama + ' diaktifkan kembali');
+        })
+        .catch(e => showToast('Gagal: ' + e.message, 'err'));
+    }
+
+    function hapusWargaPermanen(idx) {
+      if (!isAdmin) return showToast('Hak akses admin diperlukan!', 'err');
+      const w = (window.wargaData || [])[idx];
+      if (!w || w.aktif !== false) return showToast('Nonaktifkan warga lebih dulu sebelum menghapus permanen', 'err');
+      const alasan = prompt('Hapus PERMANEN ' + w.nama + ' beserta seluruh riwayat iurannya? Tindakan ini tidak bisa dibatalkan.\n\nMasukkan alasan penghapusan (Audit Log):');
+      if (!alasan) return showToast('Penghapusan dibatalkan. Alasan wajib diisi!', 'err');
+      const { _idx, ...dataAwal } = w;
+      db.ref('warga').transaction(cur => {
+        if (!Array.isArray(cur) || !cur[idx] || cur[idx].nama !== w.nama) return;
+        return cur.filter((_, i) => i !== idx).filter(Boolean);
+      }).then(r => {
+        if (!r.committed) return showToast('Data berubah, muat ulang lalu coba lagi', 'err');
+        logAdmin('HAPUS_WARGA', { dataAwal, alasan });
+        showToast(w.nama + ' dihapus permanen');
+      }).catch(e => showToast('Gagal menghapus: ' + e.message, 'err'));
+    }
 
     renderThead();
   </script>
