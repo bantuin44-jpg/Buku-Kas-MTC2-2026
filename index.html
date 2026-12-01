@@ -66,21 +66,28 @@
   <div id="print-area"></div>
 
   <header class="sticky top-0 z-50 bg-honey border-b-2 border-ink no-print">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div class="w-10 h-10 shrink-0 rounded-xl bg-ink text-honey grid place-items-center text-lg"><i class="fa-solid fa-house-chimney"></i></div>
         <div class="min-w-0 leading-tight">
-          <p class="font-extrabold truncate">Kas Mutiara Cempaka II <span class="ml-1 align-middle text-[10px] font-extrabold bg-ink text-honey px-1.5 py-0.5 rounded-md">V2</span></p>
+          <p class="font-extrabold truncate text-sm sm:text-base">Kas Mutiara Cempaka II <span class="ml-1 align-middle text-[10px] font-extrabold bg-ink text-honey px-1.5 py-0.5 rounded-md">V2</span></p>
           <p class="text-[11px] font-semibold text-ink/70 flex items-center gap-1.5"><span id="sync-dot" class="w-2 h-2 rounded-full bg-ink/30"></span><span id="sync-text">Menyambung...</span></p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="exportCSV()" class="h-10 px-3 rounded-xl bg-white border-2 border-ink text-xs font-extrabold flex items-center gap-2 hover:bg-cream" title="Unduh Excel (CSV)"><i class="fa-solid fa-file-excel"></i><span class="hidden sm:inline">Excel</span></button>
-        <button onclick="cetakLaporan()" class="h-10 px-3 rounded-xl bg-white border-2 border-ink text-xs font-extrabold flex items-center gap-2 hover:bg-cream" title="Cetak laporan"><i class="fa-solid fa-print"></i><span class="hidden sm:inline">Cetak</span></button>
-        <button id="btn-login" onclick="openLoginModal()" class="h-10 px-3 rounded-xl bg-ink text-honey text-xs font-extrabold flex items-center gap-2"><i class="fa-solid fa-right-to-bracket"></i><span class="hidden sm:inline">Login Admin</span></button>
-        <div id="admin-chip" class="hidden flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- PEMILIH TAHUN AKTIF -->
+        <div class="relative">
+          <select id="pilih-tahun" onchange="gantiTahun(this.value)" title="Pilih Tahun Buku" class="h-10 pl-2.5 pr-7 rounded-xl bg-ink text-honey border-2 border-ink text-xs font-extrabold appearance-none cursor-pointer">
+          </select>
+          <i class="fa-solid fa-chevron-down text-[10px] text-honey pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+        </div>
+
+        <button onclick="exportCSV()" class="h-10 px-2.5 sm:px-3 rounded-xl bg-white border-2 border-ink text-xs font-extrabold flex items-center gap-2 hover:bg-cream" title="Unduh Excel (CSV)"><i class="fa-solid fa-file-excel"></i><span class="hidden sm:inline">Excel</span></button>
+        <button onclick="cetakLaporan()" class="h-10 px-2.5 sm:px-3 rounded-xl bg-white border-2 border-ink text-xs font-extrabold flex items-center gap-2 hover:bg-cream" title="Cetak laporan"><i class="fa-solid fa-print"></i><span class="hidden sm:inline">Cetak</span></button>
+        <button id="btn-login" onclick="openLoginModal()" class="h-10 px-2.5 sm:px-3 rounded-xl bg-ink text-honey text-xs font-extrabold flex items-center gap-2"><i class="fa-solid fa-right-to-bracket"></i><span class="hidden sm:inline">Login Admin</span></button>
+        <div id="admin-chip" class="hidden flex items-center gap-1.5 sm:gap-2">
           <span class="hidden md:inline text-[11px] font-bold bg-white border-2 border-ink rounded-full px-3 py-1.5"><i class="fa-solid fa-user-shield"></i> <span id="admin-email">Admin</span></span>
-          <button onclick="doLogout()" class="h-10 px-3 rounded-xl bg-bad text-white text-xs font-extrabold flex items-center gap-2"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Keluar</span></button>
+          <button onclick="doLogout()" class="h-10 px-2.5 sm:px-3 rounded-xl bg-bad text-white text-xs font-extrabold flex items-center gap-2"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Keluar</span></button>
         </div>
       </div>
     </div>
@@ -94,11 +101,11 @@
       </div>
       <div class="lg:col-span-2 bg-white border-2 border-ink rounded-3xl p-5 hero-card">
         <div class="flex items-center justify-between">
-          <span class="text-sm font-bold text-ink/60">Saldo kas saat ini</span>
+          <span class="text-sm font-bold text-ink/60">Saldo kas tahun <span class="label-tahun">2026</span></span>
           <button onclick="toggleSaldo()" class="w-8 h-8 rounded-full hover:bg-cream" title="Tampilkan / sembunyikan saldo"><i id="saldo-icon" class="fa-solid fa-eye"></i></button>
         </div>
         <div id="saldo-utama" class="text-4xl font-black mt-1">Rp 0</div>
-        <p class="text-xs font-semibold text-ink/60 mt-2">Pemasukan dikurangi pengeluaran tahun 2026</p>
+        <p class="text-xs font-semibold text-ink/60 mt-2">Pemasukan dikurangi pengeluaran tahun <span class="label-tahun">2026</span></p>
       </div>
     </div>
   </section>
@@ -108,11 +115,11 @@
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
       <div class="bg-white rounded-2xl border border-ink/10 shadow-sm p-5 flex items-center gap-4">
         <span class="w-11 h-11 rounded-xl bg-ok/10 text-ok grid place-items-center"><i class="fa-solid fa-arrow-down"></i></span>
-        <div><p class="text-xs font-bold text-ink/60">Pemasukan 2026</p><p id="total-masuk" class="text-xl font-black text-ok">Rp 0</p></div>
+        <div><p class="text-xs font-bold text-ink/60">Pemasukan <span class="label-tahun">2026</span></p><p id="total-masuk" class="text-xl font-black text-ok">Rp 0</p></div>
       </div>
       <div class="bg-white rounded-2xl border border-ink/10 shadow-sm p-5 flex items-center gap-4">
         <span class="w-11 h-11 rounded-xl bg-bad/10 text-bad grid place-items-center"><i class="fa-solid fa-arrow-up"></i></span>
-        <div><p class="text-xs font-bold text-ink/60">Pengeluaran 2026</p><p id="total-keluar" class="text-xl font-black text-bad">Rp 0</p></div>
+        <div><p class="text-xs font-bold text-ink/60">Pengeluaran <span class="label-tahun">2026</span></p><p id="total-keluar" class="text-xl font-black text-bad">Rp 0</p></div>
       </div>
       <div class="bg-white rounded-2xl border border-ink/10 shadow-sm p-5">
         <div class="flex items-baseline justify-between"><p class="text-xs font-bold text-ink/60">Partisipasi bulan ini</p><p id="persen-lunas" class="text-xl font-black">0%</p></div>
@@ -131,7 +138,7 @@
 
     <div id="tab-ringkasan" class="tab-content grid lg:grid-cols-3 gap-5 mt-5">
       <section class="lg:col-span-2 bg-white rounded-3xl border border-ink/10 p-5">
-        <h3 class="font-extrabold mb-3">Arus kas per bulan</h3>
+        <h3 class="font-extrabold mb-3">Arus kas per bulan (<span class="label-tahun">2026</span>)</h3>
         <div id="kasChart" class="h-72 w-full"></div>
       </section>
       <section class="bg-white rounded-3xl border border-ink/10 p-5">
@@ -143,7 +150,7 @@
       </section>
       <section class="lg:col-span-3 bg-white rounded-3xl border border-ink/10 p-5">
         <div class="flex items-center justify-between">
-          <h3 class="font-extrabold">Transaksi terbaru</h3>
+          <h3 class="font-extrabold">Transaksi terbaru (<span class="label-tahun">2026</span>)</h3>
           <button onclick="switchTab('tab-kas')" class="text-xs font-extrabold underline no-print">Lihat semua</button>
         </div>
         <ul id="list-terbaru" class="divide-y divide-ink/10 mt-2"></ul>
@@ -154,7 +161,7 @@
       <section class="bg-white rounded-3xl border border-ink/10 overflow-hidden">
         <div class="p-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between no-print">
           <div>
-            <h3 class="text-lg font-extrabold">Matriks iuran warga 2026</h3>
+            <h3 class="text-lg font-extrabold">Matriks iuran warga <span class="label-tahun">2026</span></h3>
             <p id="info-warga" class="text-xs font-semibold text-ink/60 mt-0.5">&nbsp;</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -181,7 +188,7 @@
         <div class="p-5 flex flex-col gap-3 no-print">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h3 class="text-lg font-extrabold">Buku kas (jurnal mutasi)</h3>
+              <h3 class="text-lg font-extrabold">Buku kas <span class="label-tahun">2026</span> (jurnal mutasi)</h3>
               <p id="ringkas-kas" class="text-xs font-semibold text-ink/70 mt-1">&nbsp;</p>
             </div>
             <button onclick="openTambahKasModal()" class="admin-only hidden inline-flex shrink-0 h-10 px-4 rounded-xl bg-honey border-2 border-ink text-xs font-extrabold items-center gap-2"><i class="fa-solid fa-plus"></i>Transaksi baru</button>
@@ -205,7 +212,7 @@
       </section>
     </div>
 
-    <footer class="text-center text-xs font-semibold text-ink/50 pt-8 no-print">Powered by RAF 2026 &bull; Kas Mutiara Cempaka II V2</footer>
+    <footer class="text-center text-xs font-semibold text-ink/50 pt-8 no-print">Powered by RAF <span class="label-tahun">2026</span> &bull; Kas Mutiara Cempaka II V2</footer>
   </main>
 
   <!-- MODAL EDIT / TANDAI IURAN WARGA -->
@@ -250,7 +257,7 @@
 
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="text-xs font-semibold text-ink/60">Pilih Warga (32 Nama)</label>
+          <label class="text-xs font-semibold text-ink/60">Pilih Warga</label>
           <select id="kas-warga-select" class="w-full mt-1 px-3 py-2 bg-cream border border-ink/15 rounded-xl text-xs text-ink">
             <option value="">-- Non Warga / Umum --</option>
           </select>
@@ -356,7 +363,7 @@
       </div>
       <div>
         <label class="text-xs font-semibold text-ink/60">Pratinjau Pesan <span class="text-ink/50 font-normal">(dapat diedit)</span></label>
-        <textarea id="wa-pesan" rows="14" class="w-full mt-1 px-3 py-2 bg-cream border border-ink/15 rounded-xl text-xs text-slate-100 leading-relaxed font-mono custom-scrollbar"></textarea>
+        <textarea id="wa-pesan" rows="14" class="w-full mt-1 px-3 py-2 bg-cream border border-ink/15 rounded-xl text-xs text-ink leading-relaxed font-mono custom-scrollbar"></textarea>
       </div>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeWAModal()" class="px-4 py-2 rounded-xl bg-ink/10 text-ink text-xs font-bold">Tutup</button>
@@ -423,13 +430,17 @@
     const ADMIN_EMAILS = ["nikitaninit@gmail.com"];
     const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
+    const TAHUN_AWAL = 2026;
+    const TAHUN_SEKARANG = new Date().getFullYear();
+    let tahunAktif = Math.max(TAHUN_AWAL, TAHUN_SEKARANG);
+
     let isAdmin = false;
     let selectedWargaIdx = null;
     let selectedBulan = null;
     let editingKasKey = null;
 
-    let totalDebet2026 = 0;
-    let totalKredit2026 = 0;
+    let totalDebetTahun = 0;
+    let totalKreditTahun = 0;
 
     function cekAdmin(user) {
       if (!user) return false;
@@ -452,18 +463,59 @@
 
     function doLogout() { auth.signOut(); }
 
-    
-
-    
-
     function formatRupiah(val) {
       if (!val) return 'Rp 0';
       return 'Rp ' + Number(val).toLocaleString('id-ID');
     }
 
-    
+    /* ========== MANAJEMEN TAHUN (2026, 2027 & SETERUSNYA) ========== */
+    function initDropdownTahun(extraYears = []) {
+      const sel = document.getElementById('pilih-tahun');
+      const maxTahun = Math.max(TAHUN_SEKARANG + 2, 2028, ...extraYears);
+      const daftarTahun = new Set();
+      for (let y = TAHUN_AWAL; y <= maxTahun; y++) daftarTahun.add(y);
+      extraYears.forEach(y => { if (y >= TAHUN_AWAL) daftarTahun.add(Number(y)); });
 
-    
+      const sorted = Array.from(daftarTahun).sort((a, b) => a - b);
+      sel.innerHTML = sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+      sel.value = String(tahunAktif);
+    }
+
+    function updateLabelTahun() {
+      document.querySelectorAll('.label-tahun').forEach(el => {
+        el.textContent = tahunAktif;
+      });
+    }
+
+    function gantiTahun(val) {
+      tahunAktif = Number(val) || TAHUN_AWAL;
+      updateLabelTahun();
+      renderThead();
+      hitungRingkasanKasTahun();
+      renderWargaTabel();
+      renderRingkasan();
+      renderBukuKas();
+      renderChart();
+    }
+
+    // Helper membaca pembayaran warga per tahun (kompatibel dengan data 2026 & tahun 2027+)
+    function getPembayaranWargaTahun(w, tahun = tahunAktif) {
+      if (!w) return {};
+      if (Number(tahun) === 2026) {
+        return w.pembayaran || (w.pembayaran_tahunan && w.pembayaran_tahunan['2026']) || {};
+      }
+      return (w.pembayaran_tahunan && w.pembayaran_tahunan[String(tahun)]) || {};
+    }
+
+    // Helper menentukan tahun transaksi buku kas
+    function getTahunKas(k) {
+      if (k && k.tahun) return Number(k.tahun);
+      if (k && k.tanggal) {
+        const y = Number(String(k.tanggal).split('-')[0]);
+        if (y) return y;
+      }
+      return 2026;
+    }
 
     function populateWargaDropdown() {
       const select = document.getElementById('kas-warga-select');
@@ -478,23 +530,14 @@
       }
     }
 
-    
-
-    
-
-    
-
-    
-
-    
-
     function openModalIuran(idx, bulan) {
       if (!isAdmin) return showToast('Mode Admin diperlukan', 'err');
       selectedWargaIdx = idx;
       selectedBulan = bulan;
       const warga = window.wargaData[idx];
-      document.getElementById('modal-warga-info').innerText = `${warga.nama} - Bulan ${bulan.toUpperCase()}`;
-      const cur = warga.pembayaran ? warga.pembayaran[bulan] : false;
+      document.getElementById('modal-warga-info').innerText = `${warga.nama} - Bulan ${bulan.toUpperCase()} ${tahunAktif}`;
+      const pembayaran = getPembayaranWargaTahun(warga, tahunAktif);
+      const cur = pembayaran ? pembayaran[bulan] : false;
       const modeEl = document.getElementById('iuran-mode');
       modeEl.value = typeof cur === 'number' ? 'nominal' : 'ceklis';
       modeEl.dispatchEvent(new Event('change'));
@@ -519,20 +562,23 @@
         value = Number(document.getElementById('iuran-nominal').value) || 0;
       }
 
-      db.ref(`warga/${selectedWargaIdx}/pembayaran/${selectedBulan}`).set(value)
+      // 2026 disimpan di struktur lama agar kompatibel penuh; 2027+ di pembayaran_tahunan/{tahun}/{bulan}
+      const path = Number(tahunAktif) === 2026
+        ? `warga/${selectedWargaIdx}/pembayaran/${selectedBulan}`
+        : `warga/${selectedWargaIdx}/pembayaran_tahunan/${tahunAktif}/${selectedBulan}`;
+
+      db.ref(path).set(value)
         .then(() => {
-          showToast('Status Iuran Diperbarui!');
+          showToast(`Status Iuran ${tahunAktif} Diperbarui!`);
           closeModalIuran();
         });
     }
-
-    
 
     function openTambahKasModal() {
       editingKasKey = null;
       document.getElementById('kas-modal-title').innerText = "Tambah Transaksi Buku Kas";
       
-      const today = hariIniISO();
+      const today = hariIniISO(tahunAktif);
       document.getElementById('kas-tanggal').value = today;
       document.getElementById('kas-nominal').value = '';
       document.getElementById('kas-keterangan').value = '';
@@ -606,7 +652,7 @@
       if (!data) return;
 
       document.getElementById('kas-modal-title').innerText = "Edit Transaksi Buku Kas";
-      document.getElementById('kas-tanggal').value = data.tanggal || hariIniISO();
+      document.getElementById('kas-tanggal').value = data.tanggal || hariIniISO(tahunAktif);
       document.getElementById('kas-tipe').value = data.debet > 0 ? 'debet' : 'kredit';
       document.getElementById('kas-metode').value = data.metode || 'Cash';
       document.getElementById('kas-nominal').value = data.debet || data.kredit || 0;
@@ -748,35 +794,34 @@
     /* ========== TEMPLATE PESAN WHATSAPP ========== */
     let waCtx = { idx: null };
 
-    function statusIuran(w, bulanIdx) {
-      const val = w.pembayaran ? w.pembayaran[NAMA_BULAN[bulanIdx].toLowerCase()] : false;
+    function statusIuran(w, bulanIdx, tahun = tahunAktif) {
+      const pembayaran = getPembayaranWargaTahun(w, tahun);
+      const val = pembayaran ? pembayaran[NAMA_BULAN[bulanIdx].toLowerCase()] : false;
       const nominal = (typeof val === 'number' && val > 0) ? val : null;
       return { lunas: val === true || nominal !== null, nominal };
     }
 
-    function rekapBulan(bulanIdx) {
-      const tahun = new Date().getFullYear();
+    function rekapBulan(bulanIdx, tahun = tahunAktif) {
       let masuk = 0, keluar = 0;
-      Object.values(window.bukuKasRaw || {}).forEach(k => {
+      daftarKasTahun(tahun).forEach(k => {
         if (!k || !k.bulan) return;
         if (k.bulan.toLowerCase() !== NAMA_BULAN[bulanIdx].toLowerCase()) return;
-        if (k.tahun && Number(k.tahun) !== tahun) return;
         masuk += Number(k.debet || 0);
         keluar += Number(k.kredit || 0);
       });
       const list = (window.wargaData || []).filter(w => w.aktif !== false);
-      const lunas = list.filter(w => statusIuran(w, bulanIdx).lunas).length;
+      const lunas = list.filter(w => statusIuran(w, bulanIdx, tahun).lunas).length;
       return { masuk, keluar, lunas, total: list.length, persen: list.length ? Math.round(lunas / list.length * 100) : 0 };
     }
 
     function buildPesanWA(tpl, w, bulanIdx) {
-      const tahun = new Date().getFullYear();
+      const tahun = tahunAktif;
       const periode = `${NAMA_BULAN[bulanIdx]} ${tahun}`;
       const hariIni = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
       const garis = '──────────────────';
       const portal = /^https?:/.test(location.href) ? `\nPortal Kas Warga:\n${location.href.split('#')[0]}\n` : '';
       const ttd = `Hormat kami,\n*Pengurus Kas Warga*\nPerumahan Mutiara Cempaka Tahap II\n_Transparan & Akuntabel_`;
-      const st = statusIuran(w, bulanIdx);
+      const st = statusIuran(w, bulanIdx, tahun);
 
       if (tpl === 'kuitansi') {
         const noKwt = `KWT/MTC2/${tahun}${String(bulanIdx + 1).padStart(2, '0')}/${String(w.no || w._idx + 1).padStart(3, '0')}`;
@@ -817,8 +862,8 @@ Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.
 ${ttd}`;
       }
 
-      const r = rekapBulan(bulanIdx);
-      const saldo = totalDebet2026 - totalKredit2026;
+      const r = rekapBulan(bulanIdx, tahun);
+      const saldo = totalDebetTahun - totalKreditTahun;
       return `*LAPORAN KAS WARGA - ${periode.toUpperCase()}*
 *Perumahan Mutiara Cempaka Tahap II*
 ${garis}
@@ -832,9 +877,9 @@ Berikut kami sampaikan ringkasan pengelolaan kas warga:
 - Pengeluaran : ${formatRupiah(r.keluar)}
 - Partisipasi iuran : ${r.lunas} dari ${r.total} warga (${r.persen}%)
 
-*Posisi kas per ${hariIni}*
-- Total pemasukan : ${formatRupiah(totalDebet2026)}
-- Total pengeluaran : ${formatRupiah(totalKredit2026)}
+*Posisi kas tahun ${tahun} (per ${hariIni})*
+- Total pemasukan : ${formatRupiah(totalDebetTahun)}
+- Total pengeluaran : ${formatRupiah(totalKreditTahun)}
 - *Saldo kas : ${formatRupiah(saldo)}*
 
 Rincian transaksi beserta bukti kuitansi dapat diakses kapan saja melalui portal kas warga.
@@ -848,7 +893,7 @@ ${ttd}`;
       const w = (window.wargaData || [])[idx];
       if (!w) return;
       waCtx.idx = idx;
-      document.getElementById('wa-warga-info').textContent = `Penerima: ${w.nama}`;
+      document.getElementById('wa-warga-info').textContent = `Penerima: ${w.nama} (Tahun ${tahunAktif})`;
 
       const sel = document.getElementById('wa-bulan');
       if (!sel.options.length) {
@@ -857,7 +902,7 @@ ${ttd}`;
       sel.value = new Date().getMonth();
 
       document.getElementById('wa-nomor').value = w.hp || w.wa || w.no_hp || w.telepon || w.telp || '';
-      document.getElementById('wa-template').value = statusIuran(w, Number(sel.value)).lunas ? 'kuitansi' : 'pengingat';
+      document.getElementById('wa-template').value = statusIuran(w, Number(sel.value), tahunAktif).lunas ? 'kuitansi' : 'pengingat';
       renderWAPreview();
       document.getElementById('wa-modal').classList.remove('hidden');
     }
@@ -895,8 +940,6 @@ ${ttd}`;
       } else { ta.select(); document.execCommand('copy'); done(); }
     }
 
-    
-  
     /* ================= V2 ================= */
     const BULAN_KEY = NAMA_BULAN.map(b => b.toLowerCase());
     const BULAN_PENDEK = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
@@ -907,15 +950,18 @@ ${ttd}`;
     const el = id => document.getElementById(id);
     const setText = (id, t) => { el(id).innerText = t; };
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    function hariIniISO() {
+    function hariIniISO(targetYear = tahunAktif) {
       const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const y = Number(targetYear) || d.getFullYear();
+      return `${y}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
-    const daftarKas = () => Object.entries(window.bukuKasRaw || {}).filter(([, v]) => v).map(([key, v]) => ({ ...v, key }));
+    const semuaDaftarKas = () => Object.entries(window.bukuKasRaw || {}).filter(([, v]) => v).map(([key, v]) => ({ ...v, key }));
+    const daftarKasTahun = (tahun = tahunAktif) => semuaDaftarKas().filter(k => getTahunKas(k) === Number(tahun));
+
     function tglKas(k) {
       if (k.tanggal) return k.tanggal;
       const i = BULAN_KEY.indexOf((k.bulan || '').toLowerCase()) + 1;
-      return `${k.tahun || 2026}-${String(i).padStart(2, '0')}-01`;
+      return `${getTahunKas(k)}-${String(i).padStart(2, '0')}-01`;
     }
     function fmtTgl(k) {
       if (!k.tanggal) return k.bulan || '-';
@@ -926,8 +972,20 @@ ${ttd}`;
     Highcharts.setOptions({ lang: { thousandsSep: '.' } });
     NAMA_BULAN.forEach((b, i) => el('filter-bulan').add(new Option(b, i)));
 
+    function hitungRingkasanKasTahun() {
+      totalDebetTahun = 0;
+      totalKreditTahun = 0;
+      daftarKasTahun(tahunAktif).forEach(k => {
+        totalDebetTahun += Number(k.debet || 0);
+        totalKreditTahun += Number(k.kredit || 0);
+      });
+      setText('total-masuk', formatRupiah(totalDebetTahun));
+      setText('total-keluar', formatRupiah(totalKreditTahun));
+      hitungKalkulasiSaldo();
+    }
+
     function hitungKalkulasiSaldo() {
-      const s = totalDebet2026 - totalKredit2026;
+      const s = totalDebetTahun - totalKreditTahun;
       setText('saldo-utama', saldoTersembunyi ? 'Rp ••••••' : formatRupiah(s));
       el('saldo-icon').className = saldoTersembunyi ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
     }
@@ -975,30 +1033,31 @@ ${ttd}`;
 
     function renderRingkasan() {
       const list = (window.wargaData || []).filter(w => w.aktif !== false);
-      const belum = list.filter(w => !statusIuran(w, BULAN_INI).lunas);
+      const belum = list.filter(w => !statusIuran(w, BULAN_INI, tahunAktif).lunas);
       const lunas = list.length - belum.length;
       const persen = list.length ? Math.round(lunas / list.length * 100) : 0;
       setText('persen-lunas', persen + '%');
       el('persen-bar').style.width = persen + '%';
-      setText('persen-detail', `${lunas} dari ${list.length} warga sudah bayar ${NAMA_BULAN[BULAN_INI]}`);
+      setText('persen-detail', `${lunas} dari ${list.length} warga sudah bayar ${NAMA_BULAN[BULAN_INI]} ${tahunAktif}`);
       setText('jml-belum', belum.length);
 
       el('list-tunggakan').innerHTML = belum.length
         ? belum.slice(0, 8).map(w => `<li class="flex items-center justify-between gap-2 py-2.5"><span class="text-sm font-semibold truncate">${esc(w.nama)}</span><button onclick="openWAModal(${w._idx})" class="shrink-0 w-8 h-8 rounded-full bg-ok/10 text-ok hover:bg-ok/20 no-print" title="Kirim pengingat WhatsApp"><i class="fa-brands fa-whatsapp"></i></button></li>`).join('')
           + (belum.length > 8 ? `<li class="pt-3 no-print"><button onclick="lihatBelumBayar()" class="text-xs font-extrabold underline">Lihat ${belum.length - 8} warga lainnya</button></li>` : '')
-        : '<li class="py-6 text-center text-sm font-semibold text-ink/60">Semua warga sudah bayar bulan ini.</li>';
+        : `<li class="py-6 text-center text-sm font-semibold text-ink/60">Semua warga sudah bayar bulan ini (${tahunAktif}).</li>`;
 
-      const terbaru = daftarKas().sort((a, b) => tglKas(b).localeCompare(tglKas(a))).slice(0, 5);
+      const terbaru = daftarKasTahun(tahunAktif).sort((a, b) => tglKas(b).localeCompare(tglKas(a))).slice(0, 5);
       el('list-terbaru').innerHTML = terbaru.length
         ? terbaru.map(k => {
             const masuk = Number(k.debet) > 0;
             return `<li class="flex items-center gap-3 py-2.5"><span class="w-9 h-9 shrink-0 grid place-items-center rounded-xl ${masuk ? 'bg-ok/10 text-ok' : 'bg-bad/10 text-bad'}"><i class="fa-solid ${masuk ? 'fa-arrow-down' : 'fa-arrow-up'}"></i></span><div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">${esc(k.keterangan || '-')}</p><p class="text-[11px] font-semibold text-ink/50">${fmtTgl(k)}</p></div><b class="text-sm ${masuk ? 'text-ok' : 'text-bad'}">${masuk ? '+' : '-'}${formatRupiah(masuk ? k.debet : k.kredit)}</b></li>`;
           }).join('')
-        : '<li class="py-6 text-center text-sm font-semibold text-ink/60">Belum ada transaksi tercatat.</li>';
+        : `<li class="py-6 text-center text-sm font-semibold text-ink/60">Belum ada transaksi tercatat pada tahun ${tahunAktif}.</li>`;
     }
 
     function renderThead() {
-      el('thead-iuran').innerHTML = `<tr class="bg-cream text-[11px] font-extrabold text-ink/60"><th class="px-3 py-3 w-10 text-center">No</th><th class="px-3 py-3 min-w-[170px] text-left sticky left-0 bg-cream">Nama warga</th>${BULAN_PENDEK.map((b, i) => `<th class="px-2 py-3 text-center ${i === BULAN_INI ? 'bg-honey text-ink' : ''}">${b}</th>`).join('')}<th class="px-3 py-3 text-center">Lunas</th><th class="px-3 py-3 text-center no-print">Pesan</th><th class="admin-only ${isAdmin ? '' : 'hidden'} table-cell px-3 py-3 text-center no-print">Kelola</th></tr>`;
+      const highlightBulanIni = tahunAktif === TAHUN_SEKARANG;
+      el('thead-iuran').innerHTML = `<tr class="bg-cream text-[11px] font-extrabold text-ink/60"><th class="px-3 py-3 w-10 text-center">No</th><th class="px-3 py-3 min-w-[170px] text-left sticky left-0 bg-cream">Nama warga</th>${BULAN_PENDEK.map((b, i) => `<th class="px-2 py-3 text-center ${highlightBulanIni && i === BULAN_INI ? 'bg-honey text-ink' : ''}">${b}</th>`).join('')}<th class="px-3 py-3 text-center">Lunas</th><th class="px-3 py-3 text-center no-print">Pesan</th><th class="admin-only ${isAdmin ? '' : 'hidden'} table-cell px-3 py-3 text-center no-print">Kelola</th></tr>`;
     }
 
     function renderWargaTabel() {
@@ -1007,18 +1066,20 @@ ${ttd}`;
       const q = el('cari-warga').value.trim().toLowerCase();
       const rows = list.filter(w =>
         (!q || String(w.nama || '').toLowerCase().includes(q)) &&
-        (filterIuran === 'nonaktif' ? w.aktif === false : (w.aktif !== false && (filterIuran === 'semua' || (filterIuran === 'lunas') === statusIuran(w, BULAN_INI).lunas))));
+        (filterIuran === 'nonaktif' ? w.aktif === false : (w.aktif !== false && (filterIuran === 'semua' || (filterIuran === 'lunas') === statusIuran(w, BULAN_INI, tahunAktif).lunas))));
       const nAktif = list.filter(w => w.aktif !== false).length;
       setText('info-warga', `${rows.length} warga ditampilkan • ${nAktif} aktif` + (list.length - nAktif ? ` • ${list.length - nAktif} nonaktif` : ''));
+      const highlightBulanIni = tahunAktif === TAHUN_SEKARANG;
 
       el('tabel-warga-body').innerHTML = rows.length ? rows.map(w => {
         let n = 0;
+        const pembayaran = getPembayaranWargaTahun(w, tahunAktif);
         const cells = BULAN_KEY.map((m, i) => {
-          const val = w.pembayaran ? w.pembayaran[m] : false;
+          const val = pembayaran ? pembayaran[m] : false;
           let badge = '<span class="text-ink/25">-</span>';
           if (val === true) { n++; badge = '<span class="inline-grid place-items-center w-6 h-6 rounded-full bg-honey text-ink"><i class="fa-solid fa-check text-[10px]"></i></span>'; }
           else if (typeof val === 'number' && val > 0) { n++; badge = `<span class="px-1.5 py-0.5 rounded-md bg-honey/60 font-extrabold">${val / 1000}k</span>`; }
-          return `<td class="px-2 py-2.5 text-center ${i === BULAN_INI ? 'bg-honey/15' : ''} ${isAdmin ? 'cursor-pointer hover:bg-honey/40' : ''}" onclick="openModalIuran(${w._idx}, '${m}')">${badge}</td>`;
+          return `<td class="px-2 py-2.5 text-center ${highlightBulanIni && i === BULAN_INI ? 'bg-honey/15' : ''} ${isAdmin ? 'cursor-pointer hover:bg-honey/40' : ''}" onclick="openModalIuran(${w._idx}, '${m}')">${badge}</td>`;
         }).join('');
         return `<tr class="hover:bg-cream/60 ${w.aktif === false ? 'opacity-60' : ''}"><td class="px-3 py-2.5 text-center font-semibold text-ink/50">${esc(w.no)}</td><td class="px-3 py-2.5 font-bold sticky left-0 bg-white">${esc(w.nama)}${w.aktif === false ? ' <span class="ml-1 px-1.5 py-0.5 rounded-md bg-ink/10 text-[9px] font-extrabold">NONAKTIF</span>' : ''}</td>${cells}<td class="px-3 py-2.5 text-center font-extrabold">${n}/12</td><td class="px-3 py-2.5 text-center no-print"><button onclick="openWAModal(${w._idx})" class="text-ok hover:opacity-70" title="Kirim pesan WhatsApp"><i class="fa-brands fa-whatsapp text-lg"></i></button></td><td class="admin-only ${isAdmin ? '' : 'hidden'} table-cell px-3 py-2.5 text-center whitespace-nowrap space-x-2 no-print"><button onclick="openWargaModal(${w._idx})" class="text-ink/70 hover:text-ink" title="Edit data warga"><i class="fa-solid fa-pen"></i></button><button onclick="toggleAktifWarga(${w._idx})" class="${w.aktif === false ? 'text-ok' : 'text-ink/70 hover:text-ink'}" title="${w.aktif === false ? 'Aktifkan kembali' : 'Nonaktifkan'}"><i class="fa-solid ${w.aktif === false ? 'fa-user-check' : 'fa-user-slash'}"></i></button>${w.aktif === false ? `<button onclick="hapusWargaPermanen(${w._idx})" class="text-bad hover:opacity-70" title="Hapus permanen"><i class="fa-solid fa-trash"></i></button>` : ''}</td></tr>`;
       }).join('') : '<tr><td colspan="17" class="py-10 text-center text-sm font-semibold text-ink/60">Tidak ada warga yang cocok. Ubah kata kunci atau filter.</td></tr>';
@@ -1027,7 +1088,7 @@ ${ttd}`;
     function renderBukuKas() {
       const q = el('cari-kas').value.trim().toLowerCase();
       const tipe = el('filter-tipe').value, bln = el('filter-bulan').value;
-      const rows = daftarKas().filter(k => {
+      const rows = daftarKasTahun(tahunAktif).filter(k => {
         if (tipe === 'masuk' && !(Number(k.debet) > 0)) return false;
         if (tipe === 'keluar' && !(Number(k.kredit) > 0)) return false;
         if (bln !== '' && (k.bulan || '').toLowerCase() !== BULAN_KEY[bln]) return false;
@@ -1036,7 +1097,7 @@ ${ttd}`;
 
       let m = 0, x = 0;
       rows.forEach(k => { m += Number(k.debet || 0); x += Number(k.kredit || 0); });
-      el('ringkas-kas').innerHTML = `${rows.length} transaksi &bull; <b class="text-ok">+${formatRupiah(m)}</b> masuk &bull; <b class="text-bad">-${formatRupiah(x)}</b> keluar`;
+      el('ringkas-kas').innerHTML = `${rows.length} transaksi (${tahunAktif}) &bull; <b class="text-ok">+${formatRupiah(m)}</b> masuk &bull; <b class="text-bad">-${formatRupiah(x)}</b> keluar`;
 
       el('tabel-kas-body').innerHTML = rows.length ? rows.map(k => `
         <tr class="hover:bg-cream/60">
@@ -1047,12 +1108,12 @@ ${ttd}`;
           <td class="px-5 py-3.5 text-center">${k.kuitansiUrl ? `<button type="button" onclick="previewKuitansi('${esc(k.key)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink text-honey text-xs font-bold no-print"><i class="fa-solid fa-eye"></i> Lihat</button>` : '<span class="text-ink/25">-</span>'}</td>
           <td class="admin-only ${isAdmin ? '' : 'hidden'} table-cell px-5 py-3.5 text-center space-x-3 no-print"><button onclick="editKas('${esc(k.key)}')" class="text-ink/70 hover:text-ink" title="Edit"><i class="fa-solid fa-pen"></i></button><button onclick="hapusKas('${esc(k.key)}')" class="text-bad hover:opacity-70" title="Hapus"><i class="fa-solid fa-trash"></i></button></td>
         </tr>`).join('')
-        : '<tr><td colspan="6" class="py-10 text-center text-sm font-semibold text-ink/60">Tidak ada transaksi yang cocok. Ubah filter atau kata kunci.</td></tr>';
+        : `<tr><td colspan="6" class="py-10 text-center text-sm font-semibold text-ink/60">Tidak ada transaksi pada tahun ${tahunAktif}. Ubah filter atau kata kunci.</td></tr>`;
     }
 
     function renderChart() {
       const d = new Array(12).fill(0), k = new Array(12).fill(0);
-      daftarKas().forEach(t => {
+      daftarKasTahun(tahunAktif).forEach(t => {
         const i = BULAN_KEY.indexOf((t.bulan || '').toLowerCase());
         if (i > -1) { d[i] += Number(t.debet || 0); k[i] += Number(t.kredit || 0); }
       });
@@ -1063,7 +1124,7 @@ ${ttd}`;
         accessibility: { enabled: false }, title: { text: null }, credits: { enabled: false },
         xAxis: { categories: BULAN_PENDEK, lineColor: '#1B1F4B22', tickLength: 0, labels: { style: { color: '#1B1F4B99', fontWeight: '700' } } },
         yAxis: { title: { text: null }, gridLineColor: '#1B1F4B12', labels: { style: { color: '#1B1F4B99' }, formatter() { return Math.abs(this.value) >= 1e6 ? (this.value / 1e6) + ' jt' : (this.value / 1e3) + ' rb'; } } },
-        tooltip: { shared: true, backgroundColor: '#1B1F4B', borderWidth: 0, borderRadius: 12, style: { color: '#fff' }, headerFormat: '<b>{point.key}</b><br/>', pointFormat: '<span style="color:{point.color}">●</span> {series.name}: <b>Rp {point.y:,.0f}</b><br/>' },
+        tooltip: { shared: true, backgroundColor: '#1B1F4B', borderWidth: 0, borderRadius: 12, style: { color: '#fff' }, headerFormat: `<b>{point.key} ${tahunAktif}</b><br/>`, pointFormat: '<span style="color:{point.color}">●</span> {series.name}: <b>Rp {point.y:,.0f}</b><br/>' },
         legend: { itemStyle: { color: '#1B1F4B', fontWeight: '700' } },
         plotOptions: { column: { borderRadius: 6, borderWidth: 1.5, borderColor: '#1B1F4B', groupPadding: 0.12 } },
         series: [
@@ -1077,19 +1138,20 @@ ${ttd}`;
     function cetakLaporan() {
       const tgl = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
       const rp = v => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
-      const rows = daftarKas().sort((a, b) => tglKas(a).localeCompare(tglKas(b)));
+      const rows = daftarKasTahun(tahunAktif).sort((a, b) => tglKas(a).localeCompare(tglKas(b)));
       let saldo = 0;
       const barisKas = rows.map((k, i) => {
         saldo += Number(k.debet || 0) - Number(k.kredit || 0);
         return `<tr><td class="c">${i + 1}</td><td class="nw">${fmtTgl(k)}</td><td>${esc(k.keterangan || '-')}${k.metode ? ' (' + esc(k.metode) + ')' : ''}</td><td class="r nw">${k.debet ? rp(k.debet) : '-'}</td><td class="r nw">${k.kredit ? rp(k.kredit) : '-'}</td><td class="r nw">${rp(saldo)}</td></tr>`;
-      }).join('') || '<tr><td colspan="6" class="c">Belum ada transaksi tercatat.</td></tr>';
+      }).join('') || `<tr><td colspan="6" class="c">Belum ada transaksi tercatat pada tahun ${tahunAktif}.</td></tr>`;
 
       const warga = (window.wargaData || []).filter(w => w.aktif !== false);
-      const perBulan = BULAN_KEY.map((m, i) => warga.filter(w => statusIuran(w, i).lunas).length);
+      const perBulan = BULAN_KEY.map((m, i) => warga.filter(w => statusIuran(w, i, tahunAktif).lunas).length);
       const barisWarga = warga.map(w => {
         let n = 0;
+        const pembayaran = getPembayaranWargaTahun(w, tahunAktif);
         const c = BULAN_KEY.map(m => {
-          const v = w.pembayaran ? w.pembayaran[m] : false;
+          const v = pembayaran ? pembayaran[m] : false;
           if (v === true) { n++; return '<td class="c">&#10003;</td>'; }
           if (typeof v === 'number' && v > 0) { n++; return `<td class="c">${v / 1000}k</td>`; }
           return '<td class="c mute">-</td>';
@@ -1100,45 +1162,45 @@ ${ttd}`;
 
       el('print-area').innerHTML = `
         <div class="kop">
-          <div><h1>Laporan Keuangan Kas Warga</h1><div class="sub">Perumahan Mutiara Cempaka Tahap II &bull; Tahun ${new Date().getFullYear()}</div></div>
+          <div><h1>Laporan Keuangan Kas Warga</h1><div class="sub">Perumahan Mutiara Cempaka Tahap II &bull; Tahun ${tahunAktif}</div></div>
           <div class="sub" style="text-align:right">Dicetak ${tgl}</div>
         </div>
         <div class="sum">
-          <div>Total pemasukan<b>${rp(totalDebet2026)}</b></div>
-          <div>Total pengeluaran<b>${rp(totalKredit2026)}</b></div>
-          <div>Saldo kas<b>${rp(totalDebet2026 - totalKredit2026)}</b></div>
+          <div>Total pemasukan<b>${rp(totalDebetTahun)}</b></div>
+          <div>Total pengeluaran<b>${rp(totalKreditTahun)}</b></div>
+          <div>Saldo kas<b>${rp(totalDebetTahun - totalKreditTahun)}</b></div>
         </div>
-        <div class="sub">Partisipasi iuran ${NAMA_BULAN[BULAN_INI]}: ${lunasIni} dari ${warga.length} warga</div>
-        <h2>A. Buku Kas (Jurnal Mutasi)</h2>
+        <div class="sub">Partisipasi iuran ${NAMA_BULAN[BULAN_INI]} ${tahunAktif}: ${lunasIni} dari ${warga.length} warga</div>
+        <h2>A. Buku Kas Tahun ${tahunAktif} (Jurnal Mutasi)</h2>
         <table>
           <thead><tr><th style="width:28px">No</th><th>Tanggal</th><th>Keterangan</th><th>Debet</th><th>Kredit</th><th>Saldo</th></tr></thead>
           <tbody>${barisKas}</tbody>
-          <tfoot><tr class="tot"><td colspan="3" class="r">Total</td><td class="r nw">${rp(totalDebet2026)}</td><td class="r nw">${rp(totalKredit2026)}</td><td class="r nw">${rp(totalDebet2026 - totalKredit2026)}</td></tr></tfoot>
+          <tfoot><tr class="tot"><td colspan="3" class="r">Total</td><td class="r nw">${rp(totalDebetTahun)}</td><td class="r nw">${rp(totalKreditTahun)}</td><td class="r nw">${rp(totalDebetTahun - totalKreditTahun)}</td></tr></tfoot>
         </table>
         <div class="ttd">
           <div>Mengetahui,<br><b>Ketua Pengurus</b><div class="sp"></div>( ............................ )</div>
           <div>Dibuat oleh,<br><b>Bendahara</b><div class="sp"></div>( ............................ )</div>
         </div>
         <div class="land">
-          <div class="kop"><div><h1>Rekap Iuran Warga ${new Date().getFullYear()}</h1><div class="sub">Perumahan Mutiara Cempaka Tahap II &bull; &#10003; = lunas, angka k = nominal (ribu rupiah), - = belum tercatat</div></div></div>
+          <div class="kop"><div><h1>Rekap Iuran Warga ${tahunAktif}</h1><div class="sub">Perumahan Mutiara Cempaka Tahap II &bull; &#10003; = lunas, angka k = nominal (ribu rupiah), - = belum tercatat</div></div></div>
           <table>
             <thead><tr><th style="width:24px">No</th><th>Nama warga</th>${BULAN_PENDEK.map(b => `<th>${b}</th>`).join('')}<th>Lunas</th></tr></thead>
             <tbody>${barisWarga}</tbody>
             <tfoot><tr class="tot"><td colspan="2" class="r">Jumlah warga lunas</td>${perBulan.map(n => `<td class="c">${n}</td>`).join('')}<td></td></tr></tfoot>
           </table>
-          <div class="ft">Kas Mutiara Cempaka II V2 &bull; Powered by RAF 2026</div>
+          <div class="ft">Kas Mutiara Cempaka II V2 &bull; Powered by RAF ${tahunAktif}</div>
         </div>`;
       window.print();
     }
 
     function exportCSV() {
       const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = daftarKas().sort((a, b) => tglKas(a).localeCompare(tglKas(b)));
-      const csv = 'Tanggal,Bulan,Keterangan,Metode,Debet,Kredit\n' +
-        rows.map(k => [q(k.tanggal), q(k.bulan), q(k.keterangan), q(k.metode), Number(k.debet || 0), Number(k.kredit || 0)].join(',')).join('\n');
+      const rows = daftarKasTahun(tahunAktif).sort((a, b) => tglKas(a).localeCompare(tglKas(b)));
+      const csv = 'Tanggal,Bulan,Tahun,Keterangan,Metode,Debet,Kredit\n' +
+        rows.map(k => [q(k.tanggal), q(k.bulan), getTahunKas(k), q(k.keterangan), q(k.metode), Number(k.debet || 0), Number(k.kredit || 0)].join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-      a.download = 'Laporan_Buku_Kas_MTC2.csv';
+      a.download = `Laporan_Buku_Kas_MTC2_${tahunAktif}.csv`;
       document.body.appendChild(a); a.click(); a.remove();
     }
 
@@ -1152,11 +1214,9 @@ ${ttd}`;
 
     db.ref('buku_kas').on('value', snap => {
       window.bukuKasRaw = snap.val() || {};
-      totalDebet2026 = 0; totalKredit2026 = 0;
-      daftarKas().forEach(k => { totalDebet2026 += Number(k.debet || 0); totalKredit2026 += Number(k.kredit || 0); });
-      setText('total-masuk', formatRupiah(totalDebet2026));
-      setText('total-keluar', formatRupiah(totalKredit2026));
-      hitungKalkulasiSaldo();
+      const tahunDariData = semuaDaftarKas().map(k => getTahunKas(k));
+      initDropdownTahun(tahunDariData);
+      hitungRingkasanKasTahun();
       renderBukuKas();
       renderChart();
       renderRingkasan();
@@ -1239,6 +1299,8 @@ ${ttd}`;
       }).catch(e => showToast('Gagal menghapus: ' + e.message, 'err'));
     }
 
+    initDropdownTahun();
+    updateLabelTahun();
     renderThead();
   </script>
 </body>
