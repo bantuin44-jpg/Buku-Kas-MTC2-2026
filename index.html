@@ -42,7 +42,7 @@
       #print-area h1 { font-size: 17px; font-weight: 800; color: #1B1F4B; margin: 0; }
       #print-area h2 { font-size: 12px; font-weight: 800; color: #1B1F4B; margin: 14px 0 5px; }
       #print-area .sub { font-size: 10px; color: #444; }
-      #print-area .sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+      #print-area .sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 4px; }
       #print-area .sum div { border: 1px solid #1B1F4B; border-radius: 6px; padding: 6px 8px; }
       #print-area .sum b { display: block; font-size: 13px; color: #1B1F4B; }
       #print-area table { width: 100%; border-collapse: collapse; }
@@ -105,7 +105,7 @@
           <button onclick="toggleSaldo()" class="w-8 h-8 rounded-full hover:bg-cream" title="Tampilkan / sembunyikan saldo"><i id="saldo-icon" class="fa-solid fa-eye"></i></button>
         </div>
         <div id="saldo-utama" class="text-4xl font-black mt-1">Rp 0</div>
-        <p class="text-xs font-semibold text-ink/60 mt-2">Pemasukan dikurangi pengeluaran tahun <span class="label-tahun">2026</span></p>
+        <p id="info-saldo" class="text-xs font-semibold text-ink/60 mt-2">&nbsp;</p>
       </div>
     </div>
   </section>
@@ -616,24 +616,25 @@
         updatedAt: new Date().toISOString()
       };
 
-      const handleSave = (imgBase64 = null) => {
-        if (imgBase64) payload.kuitansiUrl = imgBase64;
-        
+      const handleSave = (img = null) => {
+        if (img) payload.adaKuitansi = true;
         if (editingKasKey !== null) {
           const alasan = document.getElementById('kas-alasan-edit').value;
           if (!alasan) return showToast('Alasan edit wajib diisi!', 'err');
           payload.alasanEdit = alasan;
-          db.ref(`buku_kas/${editingKasKey}`).update(payload)
-            .then(() => {
-              showToast('Transaksi berhasil diperbarui!');
-              closeModalKas();
-            });
+          const upd = {};
+          Object.keys(payload).forEach(f => upd[`buku_kas/${editingKasKey}/${f}`] = payload[f]);
+          if (img) { upd[`kuitansi/${editingKasKey}`] = img; upd[`buku_kas/${editingKasKey}/kuitansiUrl`] = null; }
+          db.ref().update(upd)
+            .then(() => { showToast('Transaksi berhasil diperbarui!'); closeModalKas(); })
+            .catch(e => showToast('Gagal: ' + e.message, 'err'));
         } else {
-          db.ref('buku_kas').push(payload)
-            .then(() => {
-              showToast('Transaksi baru berhasil ditambahkan!');
-              closeModalKas();
-            });
+          const key = db.ref('buku_kas').push().key;
+          const upd = { [`buku_kas/${key}`]: payload };
+          if (img) upd[`kuitansi/${key}`] = img;
+          db.ref().update(upd)
+            .then(() => { showToast('Transaksi baru berhasil ditambahkan!'); closeModalKas(); })
+            .catch(e => showToast('Gagal: ' + e.message, 'err'));
         }
       };
 
@@ -669,16 +670,17 @@
 
       const itemTarget = window.bukuKasRaw[key];
 
+      const { kuitansiUrl: _foto, ...dataLog } = itemTarget || {};
       db.ref(`log_admin`).push({
         aksi: 'HAPUS_KAS',
         targetKey: key,
-        dataAwal: itemTarget,
+        dataAwal: dataLog,
         alasan: alasan,
         oleh: auth.currentUser ? auth.currentUser.email : 'Admin',
         waktu: new Date().toISOString()
       });
 
-      db.ref(`buku_kas/${key}`).remove()
+      db.ref().update({ [`buku_kas/${key}`]: null, [`kuitansi/${key}`]: null })
         .then(() => showToast('Transaksi berhasil dihapus!'))
         .catch(err => showToast('Gagal menghapus: ' + err.message, 'err'));
     }
@@ -727,12 +729,18 @@
       return kuitansiCtx.blobUrl;
     }
 
-    function previewKuitansi(key) {
+    async function previewKuitansi(key) {
       const item = (window.bukuKasRaw || {})[key];
-      if (!item || !item.kuitansiUrl) return showToast('Bukti transaksi tidak ditemukan', 'err');
+      if (!item) return showToast('Bukti transaksi tidak ditemukan', 'err');
+      let url = item.kuitansiUrl;
+      if (!url && item.adaKuitansi) {
+        showToast('Memuat bukti...');
+        try { url = (await db.ref('kuitansi/' + key).once('value')).val(); } catch (e) {}
+      }
+      if (!url) return showToast('Bukti transaksi tidak ditemukan', 'err');
 
       if (kuitansiCtx.blobUrl) URL.revokeObjectURL(kuitansiCtx.blobUrl);
-      kuitansiCtx = { url: item.kuitansiUrl, blobUrl: null, name: `Kuitansi_${item.tanggal || key}` };
+      kuitansiCtx = { url, blobUrl: null, name: `Kuitansi_${item.tanggal || key}` };
 
       const nominal = item.debet ? `Pemasukan ${formatRupiah(item.debet)}` : `Pengeluaran ${formatRupiah(item.kredit)}`;
       const tgl = item.tanggal ? item.tanggal.split('-').reverse().join('/') : (item.bulan || '');
@@ -744,7 +752,7 @@
       img.classList.remove('hidden');
       img.onerror = () => { img.classList.add('hidden'); err.classList.remove('hidden'); };
       resetZoomKuitansi();
-      img.src = item.kuitansiUrl;
+      img.src = url;
 
       document.getElementById('kuitansi-modal').classList.remove('hidden');
     }
@@ -863,7 +871,7 @@ ${ttd}`;
       }
 
       const r = rekapBulan(bulanIdx, tahun);
-      const saldo = totalDebetTahun - totalKreditTahun;
+      const saldo = saldoAwalTahunIni + totalDebetTahun - totalKreditTahun;
       return `*LAPORAN KAS WARGA - ${periode.toUpperCase()}*
 *Perumahan Mutiara Cempaka Tahap II*
 ${garis}
@@ -878,6 +886,7 @@ Berikut kami sampaikan ringkasan pengelolaan kas warga:
 - Partisipasi iuran : ${r.lunas} dari ${r.total} warga (${r.persen}%)
 
 *Posisi kas tahun ${tahun} (per ${hariIni})*
+- Saldo awal tahun : ${formatRupiah(saldoAwalTahunIni)}
 - Total pemasukan : ${formatRupiah(totalDebetTahun)}
 - Total pengeluaran : ${formatRupiah(totalKreditTahun)}
 - *Saldo kas : ${formatRupiah(saldo)}*
@@ -957,6 +966,11 @@ ${ttd}`;
     }
     const semuaDaftarKas = () => Object.entries(window.bukuKasRaw || {}).filter(([, v]) => v).map(([key, v]) => ({ ...v, key }));
     const daftarKasTahun = (tahun = tahunAktif) => semuaDaftarKas().filter(k => getTahunKas(k) === Number(tahun));
+    /* Saldo nyambung antar tahun: saldo awal = total (debet - kredit) semua tahun SEBELUM tahun terpilih */
+    let saldoAwalTahunIni = 0;
+    const saldoAwalTahun = (tahun = tahunAktif) => semuaDaftarKas()
+      .filter(k => getTahunKas(k) < Number(tahun))
+      .reduce((a, k) => a + Number(k.debet || 0) - Number(k.kredit || 0), 0);
 
     function tglKas(k) {
       if (k.tanggal) return k.tanggal;
@@ -979,14 +993,16 @@ ${ttd}`;
         totalDebetTahun += Number(k.debet || 0);
         totalKreditTahun += Number(k.kredit || 0);
       });
+      saldoAwalTahunIni = saldoAwalTahun(tahunAktif);
       setText('total-masuk', formatRupiah(totalDebetTahun));
       setText('total-keluar', formatRupiah(totalKreditTahun));
       hitungKalkulasiSaldo();
     }
 
     function hitungKalkulasiSaldo() {
-      const s = totalDebetTahun - totalKreditTahun;
+      const s = saldoAwalTahunIni + totalDebetTahun - totalKreditTahun;
       setText('saldo-utama', saldoTersembunyi ? 'Rp ••••••' : formatRupiah(s));
+      setText('info-saldo', `Saldo awal ${tahunAktif}: ${saldoTersembunyi ? 'Rp ••••••' : formatRupiah(saldoAwalTahunIni)} (bawaan dari tahun ${tahunAktif - 1}) + pemasukan - pengeluaran`);
       el('saldo-icon').className = saldoTersembunyi ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
     }
     function toggleSaldo() { saldoTersembunyi = !saldoTersembunyi; hitungKalkulasiSaldo(); }
@@ -1097,27 +1113,31 @@ ${ttd}`;
 
       let m = 0, x = 0;
       rows.forEach(k => { m += Number(k.debet || 0); x += Number(k.kredit || 0); });
-      el('ringkas-kas').innerHTML = `${rows.length} transaksi (${tahunAktif}) &bull; <b class="text-ok">+${formatRupiah(m)}</b> masuk &bull; <b class="text-bad">-${formatRupiah(x)}</b> keluar`;
+      el('ringkas-kas').innerHTML = `${rows.length} transaksi (${tahunAktif}) &bull; saldo awal <b>${formatRupiah(saldoAwalTahunIni)}</b> &bull; <b class="text-ok">+${formatRupiah(m)}</b> masuk &bull; <b class="text-bad">-${formatRupiah(x)}</b> keluar`;
 
-      el('tabel-kas-body').innerHTML = rows.length ? rows.map(k => `
+      const adaFilter = !!q || tipe !== 'semua' || bln !== '';
+      const barisAwal = (!adaFilter && (saldoAwalTahunIni !== 0 || tahunAktif > TAHUN_AWAL))
+        ? `<tr class="bg-cream/70 italic"><td class="px-5 py-3.5 font-bold whitespace-nowrap">1 Jan ${tahunAktif}</td><td class="px-5 py-3.5 font-semibold">Saldo awal (bawaan dari tahun ${tahunAktif - 1})</td><td class="px-5 py-3.5 text-right font-extrabold whitespace-nowrap">${saldoAwalTahunIni >= 0 ? formatRupiah(saldoAwalTahunIni) : '-'}</td><td class="px-5 py-3.5 text-right font-extrabold whitespace-nowrap">${saldoAwalTahunIni < 0 ? formatRupiah(-saldoAwalTahunIni) : '-'}</td><td></td><td class="admin-only ${isAdmin ? '' : 'hidden'} table-cell"></td></tr>` : '';
+      el('tabel-kas-body').innerHTML = (rows.length ? rows.map(k => `
         <tr class="hover:bg-cream/60">
           <td class="px-5 py-3.5 font-bold whitespace-nowrap">${fmtTgl(k)}</td>
           <td class="px-5 py-3.5"><p class="font-semibold">${esc(k.keterangan || '-')}</p>${k.metode ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-ink/5 text-[10px] font-bold">${esc(k.metode)}</span>` : ''}</td>
           <td class="px-5 py-3.5 text-right font-extrabold text-ok whitespace-nowrap">${k.debet ? formatRupiah(k.debet) : '-'}</td>
           <td class="px-5 py-3.5 text-right font-extrabold text-bad whitespace-nowrap">${k.kredit ? formatRupiah(k.kredit) : '-'}</td>
-          <td class="px-5 py-3.5 text-center">${k.kuitansiUrl ? `<button type="button" onclick="previewKuitansi('${esc(k.key)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink text-honey text-xs font-bold no-print"><i class="fa-solid fa-eye"></i> Lihat</button>` : '<span class="text-ink/25">-</span>'}</td>
+          <td class="px-5 py-3.5 text-center">${(k.kuitansiUrl || k.adaKuitansi) ? `<button type="button" onclick="previewKuitansi('${esc(k.key)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink text-honey text-xs font-bold no-print"><i class="fa-solid fa-eye"></i> Lihat</button>` : '<span class="text-ink/25">-</span>'}</td>
           <td class="admin-only ${isAdmin ? '' : 'hidden'} table-cell px-5 py-3.5 text-center space-x-3 no-print"><button onclick="editKas('${esc(k.key)}')" class="text-ink/70 hover:text-ink" title="Edit"><i class="fa-solid fa-pen"></i></button><button onclick="hapusKas('${esc(k.key)}')" class="text-bad hover:opacity-70" title="Hapus"><i class="fa-solid fa-trash"></i></button></td>
         </tr>`).join('')
-        : `<tr><td colspan="6" class="py-10 text-center text-sm font-semibold text-ink/60">Tidak ada transaksi pada tahun ${tahunAktif}. Ubah filter atau kata kunci.</td></tr>`;
+        : `<tr><td colspan="6" class="py-10 text-center text-sm font-semibold text-ink/60">Tidak ada transaksi pada tahun ${tahunAktif}. Ubah filter atau kata kunci.</td></tr>`) + barisAwal;
     }
 
     function renderChart() {
+      if (el('tab-ringkasan').classList.contains('hidden')) return;
       const d = new Array(12).fill(0), k = new Array(12).fill(0);
       daftarKasTahun(tahunAktif).forEach(t => {
         const i = BULAN_KEY.indexOf((t.bulan || '').toLowerCase());
         if (i > -1) { d[i] += Number(t.debet || 0); k[i] += Number(t.kredit || 0); }
       });
-      let run = 0;
+      let run = saldoAwalTahunIni;
       const saldo = d.map((v, i) => (run += v - k[i]));
       Highcharts.chart('kasChart', {
         chart: { backgroundColor: 'transparent', style: { fontFamily: 'Plus Jakarta Sans, sans-serif' } },
@@ -1139,7 +1159,9 @@ ${ttd}`;
       const tgl = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
       const rp = v => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
       const rows = daftarKasTahun(tahunAktif).sort((a, b) => tglKas(a).localeCompare(tglKas(b)));
-      let saldo = 0;
+      let saldo = saldoAwalTahunIni;
+      const saldoAkhirCetak = saldoAwalTahunIni + totalDebetTahun - totalKreditTahun;
+      const barisAwalCetak = `<tr class="tot"><td class="c">-</td><td class="nw">1 Jan ${tahunAktif}</td><td>Saldo awal (bawaan dari tahun ${tahunAktif - 1})</td><td class="r">-</td><td class="r">-</td><td class="r nw">${rp(saldoAwalTahunIni)}</td></tr>`;
       const barisKas = rows.map((k, i) => {
         saldo += Number(k.debet || 0) - Number(k.kredit || 0);
         return `<tr><td class="c">${i + 1}</td><td class="nw">${fmtTgl(k)}</td><td>${esc(k.keterangan || '-')}${k.metode ? ' (' + esc(k.metode) + ')' : ''}</td><td class="r nw">${k.debet ? rp(k.debet) : '-'}</td><td class="r nw">${k.kredit ? rp(k.kredit) : '-'}</td><td class="r nw">${rp(saldo)}</td></tr>`;
@@ -1166,16 +1188,17 @@ ${ttd}`;
           <div class="sub" style="text-align:right">Dicetak ${tgl}</div>
         </div>
         <div class="sum">
+          <div>Saldo awal<b>${rp(saldoAwalTahunIni)}</b></div>
           <div>Total pemasukan<b>${rp(totalDebetTahun)}</b></div>
           <div>Total pengeluaran<b>${rp(totalKreditTahun)}</b></div>
-          <div>Saldo kas<b>${rp(totalDebetTahun - totalKreditTahun)}</b></div>
+          <div>Saldo kas<b>${rp(saldoAkhirCetak)}</b></div>
         </div>
         <div class="sub">Partisipasi iuran ${NAMA_BULAN[BULAN_INI]} ${tahunAktif}: ${lunasIni} dari ${warga.length} warga</div>
         <h2>A. Buku Kas Tahun ${tahunAktif} (Jurnal Mutasi)</h2>
         <table>
           <thead><tr><th style="width:28px">No</th><th>Tanggal</th><th>Keterangan</th><th>Debet</th><th>Kredit</th><th>Saldo</th></tr></thead>
-          <tbody>${barisKas}</tbody>
-          <tfoot><tr class="tot"><td colspan="3" class="r">Total</td><td class="r nw">${rp(totalDebetTahun)}</td><td class="r nw">${rp(totalKreditTahun)}</td><td class="r nw">${rp(totalDebetTahun - totalKreditTahun)}</td></tr></tfoot>
+          <tbody>${barisAwalCetak}${barisKas}</tbody>
+          <tfoot><tr class="tot"><td colspan="3" class="r">Total</td><td class="r nw">${rp(totalDebetTahun)}</td><td class="r nw">${rp(totalKreditTahun)}</td><td class="r nw">${rp(saldoAkhirCetak)}</td></tr></tfoot>
         </table>
         <div class="ttd">
           <div>Mengetahui,<br><b>Ketua Pengurus</b><div class="sp"></div>( ............................ )</div>
@@ -1196,7 +1219,9 @@ ${ttd}`;
     function exportCSV() {
       const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const rows = daftarKasTahun(tahunAktif).sort((a, b) => tglKas(a).localeCompare(tglKas(b)));
+      const awal = saldoAwalTahunIni;
       const csv = 'Tanggal,Bulan,Tahun,Keterangan,Metode,Debet,Kredit\n' +
+        [q(tahunAktif + '-01-01'), q('Januari'), tahunAktif, q('Saldo awal (bawaan dari tahun ' + (tahunAktif - 1) + ')'), q(''), awal > 0 ? awal : 0, awal < 0 ? -awal : 0].join(',') + '\n' +
         rows.map(k => [q(k.tanggal), q(k.bulan), getTahunKas(k), q(k.keterangan), q(k.metode), Number(k.debet || 0), Number(k.kredit || 0)].join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -1212,15 +1237,39 @@ ${ttd}`;
       renderRingkasan();
     });
 
+    /* Render digabung (debounce) supaya realtime tetap ringan walau banyak event masuk */
+    const refreshKas = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => {
+      hitungRingkasanKasTahun(); renderBukuKas(); renderChart(); renderRingkasan();
+      if (isAdmin) migrasiKuitansi(true);
+    }, 120); }; })();
+    let petaTahun = '';
     db.ref('buku_kas').on('value', snap => {
       window.bukuKasRaw = snap.val() || {};
-      const tahunDariData = semuaDaftarKas().map(k => getTahunKas(k));
-      initDropdownTahun(tahunDariData);
-      hitungRingkasanKasTahun();
-      renderBukuKas();
-      renderChart();
-      renderRingkasan();
+      const ty = [...new Set(semuaDaftarKas().map(k => getTahunKas(k)))].sort().join(',');
+      if (ty !== petaTahun) { petaTahun = ty; initDropdownTahun(ty ? ty.split(',').map(Number) : []); }
+      refreshKas();
     });
+
+    /* Pindahkan foto kuitansi lama (base64 di dalam buku_kas) ke node kuitansi/ agar sinkron realtime ringan.
+       Jalan otomatis & aman saat admin login; bisa juga dipanggil manual: migrasiKuitansi() */
+    let sedangMigrasi = false;
+    async function migrasiKuitansi(senyap = false) {
+      if (!isAdmin || sedangMigrasi) return;
+      const lama = semuaDaftarKas().filter(k => k.kuitansiUrl);
+      if (!lama.length) { if (!senyap) showToast('Tidak ada kuitansi yang perlu dipindah'); return; }
+      sedangMigrasi = true;
+      try {
+        for (const k of lama) {
+          await db.ref().update({
+            [`kuitansi/${k.key}`]: k.kuitansiUrl,
+            [`buku_kas/${k.key}/kuitansiUrl`]: null,
+            [`buku_kas/${k.key}/adaKuitansi`]: true
+          });
+        }
+        showToast(`${lama.length} kuitansi dioptimalkan`);
+      } catch (e) { showToast('Migrasi kuitansi gagal: ' + e.message, 'err'); }
+      sedangMigrasi = false;
+    }
 
     /* ===== Kelola warga (admin) ===== */
     let wargaEditIdx = null;
